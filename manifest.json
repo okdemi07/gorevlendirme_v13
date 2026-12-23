@@ -1,0 +1,18 @@
+{
+  "name": "Görevlendirme · Öğretmen Görev Planlama",
+  "short_name": "Görevlendirme",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#0f3d2e",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

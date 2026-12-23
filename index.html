@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f3d2e" />
+  <meta name="description" content="Öğretmen görevlendirme ve nöbet planlama" />
+  <title>Görevlendirme v14.12 · Öğretmen Görev Planlama</title>
+  <!-- Harici kütüphaneler tembel yüklenir (hücresel veri / yavaş CDN'de sayfa hemen açılsın) -->
+  <meta http-equiv="x-dns-prefetch-control" content="on" />
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen">
+  <!-- Mobile top bar -->
+  <header class="mobile-topbar no-print">
+    <button type="button" onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-stone-100" aria-label="Menü">
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+    </button>
+    <div onclick="showPage('dashboard')" class="font-display font-semibold text-base flex-1 cursor-pointer">Görevlendirme</div>
+    <button type="button" onclick="showPage('sync')" class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50">
+      <span id="mobile-sync-dot" class="sync-dot"></span>
+      <span id="mobile-sync-text">Yerel</span>
+    </button>
+  </header>
+  <div id="sidebar-overlay" class="sidebar-overlay no-print" onclick="closeSidebar()"></div>
+
+  <div id="app" class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar no-print w-64 bg-white border-r border-stone-200 flex flex-col fixed h-full z-20">
+      <div class="p-5 border-b border-stone-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div>
+            <div class="font-display font-semibold text-lg leading-tight">Görevlendirme</div>
+            <div class="text-xs text-stone-500">Öğretmen Görev Planlama</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeSidebar()" class="md:hidden p-2 rounded-lg hover:bg-stone-100" aria-label="Kapat">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <nav class="flex-1 p-3 space-y-1">
+        <button onclick="showPage('dashboard')" data-page="dashboard" class="sidebar-link active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Panel
+        </button>
+        <button onclick="showPage('school')" data-page="school" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+          Okul Bilgileri
+        </button>
+        <button onclick="showPage('teachers')" data-page="teachers" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Öğretmenler
+        </button>
+        <button onclick="showPage('schedule')" data-page="schedule" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          Ders Programı
+        </button>
+        <button onclick="showPage('duty')" data-page="duty" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+          Nöbetçi Öğretmenler
+        </button>
+        <button onclick="showPage('assign')" data-page="assign" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+          Görevlendirme
+        </button>
+        <button onclick="showPage('history')" data-page="history" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          Geçmiş
+        </button>
+        <button onclick="showPage('reports')" data-page="reports" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Raporlar
+        </button>
+        <button onclick="showPage('sync')" data-page="sync" class="sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Senkron &amp; Yedek
+        </button>
+      </nav>
+      <div class="p-4 border-t border-stone-100 space-y-2">
+        <button type="button" onclick="showPage('sync')" class="w-full flex items-center justify-between text-xs px-2.5 py-2 rounded-lg bg-stone-50 hover:bg-stone-100 border border-stone-200 transition">
+          <span class="flex items-center gap-2 text-stone-600 font-medium">
+            <span id="sidebar-sync-dot" class="sync-dot"></span>
+            <span id="sidebar-sync-label">Yerel Mod</span>
+          </span>
+          <span id="sidebar-sync-time" class="text-stone-400"></span>
+        </button>
+        <div class="text-xs text-stone-400">Veriler tarayıcınızda saklanır<br>Telefon: dosyayı Chrome ile açın</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content flex-1 ml-64 p-6 md:p-8">
+      <!-- Dashboard -->
+      <section id="page-dashboard" class="page">
+        <!-- Mobil Ana Ekran Hızlı Erişim Menüsü -->
+        <div class="mobile-quick-nav no-print">
+          <!-- En Üstte Belirgin Görevlendirme Tuşu -->
+          <button type="button" onclick="showPage('assign')" class="mq-hero-btn">
+            <div class="flex items-center gap-3">
+              <div class="mq-hero-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold text-base leading-tight">Görevlendirme Yap</div>
+                <div class="text-xs opacity-70 mt-0.5">Gelmeyenleri seç ve nöbetçi ata</div>
+              </div>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <!-- Diğer Menü Tuşları -->
+          <div class="mq-grid">
+            <button type="button" onclick="showPage('reports')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+              <span>Raporlar</span>
+            </button>
+            <button type="button" onclick="showPage('school')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+              </span>
+              <span>Okul Bilgileri</span>
+            </button>
+            <button type="button" onclick="showPage('teachers')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <span>Öğretmenler</span>
+            </button>
+            <button type="button" onclick="showPage('schedule')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+              </span>
+              <span>Ders Programı</span>
+            </button>
+            <button type="button" onclick="showPage('duty')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+              </span>
+              <span>Nöbetçi Öğretmenler</span>
+            </button>
+            <button type="button" onclick="showPage('history')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+              </span>
+              <span>Geçmiş</span>
+            </button>
+            <button type="button" onclick="showPage('sync')" class="mq-card-btn">
+              <span class="mq-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </span>
+              <span>Senkron &amp; Yedek</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mb-8 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Panel</h1>
+            <p class="text-stone-500">Okul görevlendirme özeti</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="pullFromCloud(true)" class="btn-action btn-secondary-clean">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>Buluttan Çek</span>
+            </button>
+            <button type="button" onclick="exportBackupJson()" class="btn-action btn-secondary-clean">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Yedek Al</span>
+            </button>
+            <label class="btn-action btn-primary-clean cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>Yedeklemeyi yükle</span>
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+            </label>
+          </div>
+        </div>
+        <div class="stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Öğretmen</div>
+            <div class="text-3xl font-semibold" id="stat-teachers">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Ders Kaydı</div>
+            <div class="text-3xl font-semibold" id="stat-lessons">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Nöbetçi</div>
+            <div class="text-3xl font-semibold" id="stat-duty">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Bugünkü Görev</div>
+            <div class="text-3xl font-semibold" id="stat-today">0</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6">
+          <h2 class="font-semibold mb-4">Hızlı Başlangıç</h2>
+          <ol class="list-decimal list-inside space-y-2 text-stone-600 text-sm">
+            <li><strong>Senkron &amp; Yedek</strong> sayfasından telefon ve bilgisayar için ortak bulut ayarını (veya JSON yedek akışını) yapılandırın.</li>
+            <li><strong>Öğretmenler</strong> sayfasından tüm öğretmenleri ekleyin.</li>
+            <li><strong>Ders Programı</strong> sayfasından haftalık dersleri girin (veya örnek veri yükleyin).</li>
+            <li><strong>Nöbetçi Öğretmenler</strong> sayfasından o günün nöbetçilerini seçin.</li>
+            <li><strong>Görevlendirme</strong> sayfasında gelmeyenleri işaretleyip otomatik atama yapın.</li>
+          </ol>
+          <button onclick="loadSampleData()" class="mt-5 px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+            Örnek Veri Yükle
+          </button>
+        </div>
+      </section>
+
+      <!-- School Info -->
+      <section id="page-school" class="page hidden">
+        <div class="mb-6">
+          <h1 class="font-display text-2xl font-semibold mb-1">Okul Bilgileri</h1>
+          <p class="text-stone-500">Resmi yazı şablonunda kullanılan kurum ve imza bilgileri</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+          <h2 class="font-semibold mb-4">Kurum Üst Yazısı</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">1. Satır (ör. T.C.)</label>
+              <input id="school-header1" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="T.C." />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">2. Satır (Kaymakamlık)</label>
+              <input id="school-kaymakamlik" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="AKÇAABAT KAYMAKAMLIĞI" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium mb-1 text-stone-500">3. Satır (Okul Müdürlüğü)</label>
+              <input id="school-mudurluk" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="Yaylacık Ortaokulu Müdürlüğü" />
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+          <h2 class="font-semibold mb-4">Yazı Başlığı ve Sayı</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium mb-1 text-stone-500">Muhatap satırı (ör. YAYLACIK ORTAOKULU ÖĞRETMENLERİNE)</label>
+              <input id="school-muhatap" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="YAYLACIK ORTAOKULU ÖĞRETMENLERİNE" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Sayı</label>
+              <input id="school-sayi" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="30091251-100/" />
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+          <h2 class="font-semibold mb-4">İmza Bilgileri</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">İmza unvan / ad soyad</label>
+              <input id="school-imza" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="Oktay DEMİR" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Unvan</label>
+              <input id="school-unvan" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" value="Müdür Yrd." />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Okul Müdürü (Tutanak İmzası)</label>
+              <input id="school-mudur" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" placeholder="Örn. Ad Soyad" />
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-3 flex-wrap">
+          <button onclick="saveSchoolConfig()" class="px-5 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+            Kaydet
+          </button>
+          <button onclick="resetSchoolConfig()" class="px-5 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+            Varsayılana Dön
+          </button>
+        </div>
+        <div class="mt-6 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+          Bu bilgiler resmi yazı ve PDF çıktısında kullanılır. Değişiklikler tarayıcınızda saklanır.
+        </div>
+      </section>
+
+      <!-- Teachers -->
+      <section id="page-teachers" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Öğretmenler</h1>
+            <p class="text-stone-500">Okuldaki tüm öğretmenler</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <label class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition cursor-pointer flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Excel / CSV İçe Aktar
+              <input type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importTeachers(event)" />
+            </label>
+            <button onclick="downloadTeacherTemplate()" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Şablon İndir
+            </button>
+            <button onclick="openTeacherModal()" class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              Öğretmen Ekle
+            </button>
+            <button type="button" onclick="clearAllTeachers()" class="px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-medium transition">
+              Toplu Sil
+            </button>
+          </div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
+          <strong>İçe aktarma formatı:</strong> Sütunlar <code class="bg-amber-100 px-1 rounded">Ad Soyad</code> ve isteğe bağlı <code class="bg-amber-100 px-1 rounded">Branş</code>. İlk satır başlık olmalı. Excel (.xlsx) veya CSV desteklenir.
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden table-wrap">
+          <table class="w-full text-sm min-w-[480px]">
+            <thead class="bg-stone-50 text-left text-stone-500">
+              <tr>
+                <th class="px-5 py-3 font-medium">Ad Soyad</th>
+                <th class="px-5 py-3 font-medium">Branş</th>
+                <th class="px-5 py-3 font-medium">Görev Sayısı</th>
+                <th class="px-5 py-3 font-medium w-28">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="teachers-tbody"></tbody>
+          </table>
+          <div id="teachers-empty" class="p-10 text-center text-stone-400 hidden">Henüz öğretmen eklenmedi.</div>
+        </div>
+      </section>
+
+      <!-- Schedule -->
+      <section id="page-schedule" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Ders Programı</h1>
+            <p class="text-stone-500">Haftalık ders dağılımı</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <label class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition cursor-pointer flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Excel / CSV İçe Aktar
+              <input type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importLessons(event)" />
+            </label>
+            <button onclick="downloadLessonTemplate()" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Şablon İndir
+            </button>
+            <button onclick="openLessonModal()" class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              Ders Ekle
+            </button>
+          </div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
+          <strong>İçe aktarma formatı:</strong> Sütunlar <code class="bg-amber-100 px-1 rounded">Gün</code>, <code class="bg-amber-100 px-1 rounded">Saat</code> (1-8), <code class="bg-amber-100 px-1 rounded">Öğretmen</code> (ad soyad), <code class="bg-amber-100 px-1 rounded">Sınıf</code>, <code class="bg-amber-100 px-1 rounded">Ders</code>. Öğretmen adı mevcut öğretmenlerle eşleşmeli. İlk satır başlık olmalı.
+        </div>
+        <div class="mb-4 flex gap-2 flex-wrap">
+          <select id="filter-day" onchange="renderSchedule()" class="border border-stone-200 rounded-xl px-3 py-2 text-sm">
+            <option value="">Tüm Günler</option>
+            <option value="Pazartesi">Pazartesi</option>
+            <option value="Salı">Salı</option>
+            <option value="Çarşamba">Çarşamba</option>
+            <option value="Perşembe">Perşembe</option>
+            <option value="Cuma">Cuma</option>
+          </select>
+          <select id="filter-teacher" onchange="renderSchedule()" class="border border-stone-200 rounded-xl px-3 py-2 text-sm">
+            <option value="">Tüm Öğretmenler</option>
+          </select>
+          <button type="button" onclick="clearFilteredTeacherLessons()" class="px-3 py-2 border border-red-200 text-red-600 rounded-xl text-sm font-medium hover:bg-red-50 transition">
+            Filtrelenen Öğretmeni Sil
+          </button>
+          <button type="button" onclick="clearAllLessons()" class="px-3 py-2 bg-red-600 text-white rounded-xl text-sm font-medium transition">
+            Tümünü Toplu Sil
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden table-wrap">
+          <table class="w-full text-sm min-w-[520px]">
+            <thead class="bg-stone-50 text-left text-stone-500">
+              <tr>
+                <th class="px-5 py-3 font-medium">Gün</th>
+                <th class="px-5 py-3 font-medium">Saat</th>
+                <th class="px-5 py-3 font-medium">Öğretmen</th>
+                <th class="px-5 py-3 font-medium">Sınıf</th>
+                <th class="px-5 py-3 font-medium">Ders</th>
+                <th class="px-5 py-3 font-medium w-28">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody"></tbody>
+          </table>
+          <div id="schedule-empty" class="p-10 text-center text-stone-400 hidden">Henüz ders kaydı yok.</div>
+        </div>
+      </section>
+
+      <!-- Duty Teachers -->
+      <section id="page-duty" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Nöbetçi Öğretmenler</h1>
+            <p class="text-stone-500">Her gün için nöbetçi öğretmenleri seçin ve kaydedin</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <label class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition cursor-pointer flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Excel / CSV İçe Aktar
+              <input type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importDuty(event)" />
+            </label>
+            <button onclick="downloadDutyTemplate()" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Şablon İndir
+            </button>
+            <button onclick="saveAllDuty()" class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+              Tümünü Kaydet
+            </button>
+          </div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
+          <strong>İçe aktarma formatı:</strong> Sütunlar <code class="bg-amber-100 px-1 rounded">Gün</code> (Pazartesi–Cuma) ve <code class="bg-amber-100 px-1 rounded">Öğretmen</code> (ad soyad). Aynı güne birden fazla satır yazabilirsiniz.
+        </div>
+        <div class="flex gap-2 mb-4 flex-wrap" id="duty-day-tabs"></div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <p class="text-sm text-stone-500"><span id="duty-active-day-label" class="font-semibold text-stone-800">Pazartesi</span> günü nöbet tutacak öğretmenleri işaretleyin:</p>
+            <button onclick="saveCurrentDutyDay()" class="px-4 py-2 border border-brand text-brand rounded-xl text-sm font-medium hover:bg-green-50 transition">
+              Bu Günü Kaydet
+            </button>
+          </div>
+          <div id="duty-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+        <div class="mt-6 bg-white rounded-2xl border border-stone-200 p-6">
+          <h2 class="font-semibold mb-4">Haftalık Nöbet Özeti</h2>
+          <div id="duty-week-summary" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- Assign -->
+      <section id="page-assign" class="page hidden">
+        <div id="screen-assign-ui">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="font-display text-2xl font-semibold mb-1">Görevlendirme</h1>
+              <p class="text-stone-500">Gelmeyen öğretmenlerin boş derslerine nöbetçi atayın</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-2">Tarih</label>
+                <input type="date" id="assign-date" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" onchange="onAssignDateChange()" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-2">Gün</label>
+                <input type="text" id="assign-day-label" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm bg-stone-50" readonly />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+              <div>
+                <h2 class="font-semibold">Çok Günlük İzin / Rapor</h2>
+                <p class="text-sm text-stone-500 mt-0.5">Başlangıç tarihi ve kaç gün gelmeyeceğini yazın; günler otomatik işaretlenir</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-medium mb-1 text-stone-500">Öğretmen</label>
+                <select id="leave-teacher" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 text-stone-500">Başlangıç</label>
+                <input type="date" id="leave-from" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 text-stone-500">Kaç gün</label>
+                <input type="number" id="leave-days" min="1" max="365" step="1" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="örn. 3" />
+              </div>
+              <div>
+                <button type="button" onclick="addAbsentRange()" class="w-full px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+                  Kaydet
+                </button>
+              </div>
+            </div>
+            <div id="leave-ranges-list" class="mt-4 space-y-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-2xl border border-stone-200 p-6">
+              <h2 class="font-semibold mb-3">Gelmeyen Öğretmenler</h2>
+              <p class="text-sm text-stone-500 mb-4">Bugün okula gelmeyenleri seçin · çok günlük kayıtlar otomatik işaretli gelir</p>
+              <div id="absent-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-stone-200 p-6">
+              <h2 class="font-semibold mb-3">Nöbetçi Öğretmenler</h2>
+              <p class="text-sm text-stone-500 mb-4">Bu gün için kayıtlı nöbetçiler</p>
+              <div id="assign-duty-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+            </div>
+          </div>
+
+                    <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6" id="absent-periods-panel">
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+              <div>
+                <h2 class="font-semibold">Gelmeyen Öğretmenlerin Ders Saatleri</h2>
+                <p class="text-sm text-stone-500 mt-0.5">
+                  Varsayılan olarak tüm dersleri işaretlidir. Gireceği derslerin tikini kaldırın; görevlendirme sadece işaretli derslere yapılır.
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="setAllAbsentPeriods(true)" class="px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-medium hover:bg-stone-50">
+                  Tümünü İşaretle
+                </button>
+                <button type="button" onclick="setAllAbsentPeriods(false)" class="px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-medium hover:bg-stone-50">
+                  Tümünü Kaldır
+                </button>
+              </div>
+            </div>
+            <div id="absent-periods-list" class="space-y-3"></div>
+          </div>
+
+          <div class="action-bar flex gap-3 mb-6 flex-wrap">
+            <button onclick="runAutoAssign()" class="px-5 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition flex items-center gap-2">
+              Otomatik Görevlendir
+            </button>
+            <button onclick="clearTodayAssignments()" class="px-5 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Bugünkü Atamaları Temizle
+            </button>
+            <button type="button" id="btn-print-official" onclick="prepareAndPrint()" class="px-5 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition flex items-center gap-2 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+              Resmi Yazıyı Yazdır
+            </button>
+            <button type="button" id="btn-download-pdf" onclick="downloadAssignPdf()" class="px-5 py-2.5 border border-brand text-brand rounded-xl text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              PDF Olarak İndir
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 font-semibold">Görevlendirme Sonuçları</div>
+            <div class="table-wrap">
+            <table class="w-full text-sm min-w-[560px]">
+              <thead class="bg-stone-50 text-left text-stone-500">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Saat</th>
+                  <th class="px-5 py-3 font-medium">Gelmeyen</th>
+                  <th class="px-5 py-3 font-medium">Sınıf / Ders</th>
+                  <th class="px-5 py-3 font-medium">Görevlendirilen</th>
+                  <th class="px-5 py-3 font-medium w-24">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="assign-results"></tbody>
+            </table>
+            </div>
+            <div id="assign-empty" class="p-8 text-center text-stone-400">Henüz görevlendirme yok. Gelmeyenleri seçip “Otomatik Görevlendir”e basın.</div>
+          </div>
+        </div>
+
+        <!-- Official print document (matches school template) -->
+        <div id="print-document" class="official-doc">
+          <div style="text-align:center; font-weight:bold; margin-bottom:12px; white-space:pre-line; font-size:12pt; line-height:1.3;" id="print-header">T.C.
+AKÇAABAT KAYMAKAMLIĞI
+Yaylacık Ortaokulu Müdürlüğü</div>
+
+          <table style="border:none; margin-bottom:8px; width:100%;">
+            <tr>
+              <td style="border:none; width:55%; vertical-align:top;">
+                <div><strong>Sayı</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span id="print-sayi">30091251-100/</span></div>
+                <div style="margin-top:3px;"><strong>Konu</strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Görevlendirme</div>
+              </td>
+              <td style="border:none; width:45%; text-align:right; vertical-align:top;">
+                Tarih: <span id="print-tarih"></span>
+              </td>
+            </tr>
+          </table>
+
+          <div id="print-muhatap" style="text-align:center; font-weight:bold; margin:12px 0 10px; font-size:11.5pt;">YAYLACIK ORTAOKULU ÖĞRETMENLERİNE</div>
+
+          <div id="print-body">
+            <p style="text-align:justify; text-indent:1.2cm; margin-bottom:8px;">
+              Aşağıda belirtilen öğretmenimiz <span id="print-gorev-tarihi"></span> tarihinde sevkli/izinli/raporlu/görevli olması sebebiyle aşağıdaki çizelgede belirtilen sınıflara rehber öğretmen olarak görevlendirildiniz.
+            </p>
+            <p style="text-align:justify; text-indent:1.2cm; margin-bottom:10px;">
+              Bilgilerinizi ve gereğini rica ederim.
+            </p>
+          </div>
+
+          <div style="text-align:right; margin:14px 36px 16px 0;">
+            <div id="print-imza-ad" style="font-weight:bold;">Oktay DEMİR</div>
+            <div id="print-imza-unvan">Müdür Yrd.</div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28%">GELMEYEN ÖĞRETMEN</th>
+                <th style="width:28%">GÖREVLENDİRİLEN ÖĞRETMEN</th>
+                <th style="width:14%">DERS SAATİ</th>
+                <th style="width:18%">SINIF</th>
+                <th style="width:12%">İMZA</th>
+              </tr>
+            </thead>
+            <tbody id="print-table-body">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section id="page-history" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Görev Sayıları</h1>
+            <p class="text-stone-500">Adalet özeti — kim kaç görev aldı (manuel düzenlenebilir)</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" onclick="exportDutyCounts()" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Görev Sayısı Yedeği Al
+            </button>
+            <label class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition cursor-pointer">
+              Yedeği Yükle
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importDutyCounts(event)" />
+            </label>
+            <button type="button" onclick="clearAllDutyCounts()" class="px-4 py-2.5 border border-red-200 text-red-600 rounded-xl text-sm font-medium hover:bg-red-50 transition">
+              Tüm Sayıları Sıfırla
+            </button>
+          </div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 text-sm text-amber-900">
+          Görev sayıları otomatik atamada adalet için kullanılır. Yedek <strong>isim eşleştirmesi</strong> ile geri yüklenir; öğretmen listesi kısmen değişse bile ad soyad eşleşen kayıtlar aktarılır. Sayıya tıklayarak veya <strong>Düzenle</strong> ile manuel değiştirebilirsiniz.
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-6">
+          <h2 class="font-semibold mb-4">Görev Sayısı (Adalet)</h2>
+          <div id="fairness-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- Reports -->
+      <section id="page-reports" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3 no-print">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Raporlar</h1>
+            <p class="text-stone-500">Seçilen tarih aralığında sadece kendi branşındaki boş derse giren öğretmenler</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" onclick="printReportDocument()" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Yazdır
+            </button>
+            <button type="button" id="btn-report-pdf" onclick="downloadReportPdf()" class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+              PDF İndir
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 mb-6 no-print">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end max-w-md">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Başlangıç Tarihi</label>
+              <input type="date" id="report-from" onchange="renderReportsPage()" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Bitiş Tarihi</label>
+              <input type="date" id="report-to" onchange="renderReportsPage()" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tutanak Düzenleme Alanı -->
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 mb-6 no-print">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Tutanak Kurum ve İmza Bilgileri</h2>
+              <p class="text-xs text-stone-500">Kaymakamlık, okul adı ve imza isimlerini düzenleyip kaydedebilirsiniz; yazdırma ve PDF çıktısında kullanılır.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="saveTutanakConfig()" class="px-3.5 py-2 bg-brand text-white rounded-xl text-xs font-medium hover:bg-brand-light transition">Kaydet</button>
+              <button type="button" onclick="resetTutanakConfig()" class="px-3.5 py-2 border border-stone-300 rounded-xl text-xs font-medium hover:bg-stone-50 transition">Varsayılan</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Kaymakamlık</label>
+              <input type="text" id="tutanak-kaymakamlik" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Örn. AKÇAABAT KAYMAKAMLIĞI" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Okul Adı (Müdürlük)</label>
+              <input type="text" id="tutanak-mudurluk" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Örn. Yaylacık Ortaokulu Müdürlüğü" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Müdür Yardımcısı Adı Soyadı</label>
+              <input type="text" id="tutanak-mudur-yrd" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Örn. Oktay DEMİR" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Okul Müdürü Adı Soyadı</label>
+              <input type="text" id="tutanak-mudur" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Örn. Ad Soyad" />
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-grid grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 no-print">
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Tutanak Satırı</div>
+            <div class="text-3xl font-semibold" id="report-stat-rows">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200 p-5">
+            <div class="text-sm text-stone-500 mb-1">Toplam Ek Ders Saati</div>
+            <div class="text-3xl font-semibold" id="report-stat-hours">0</div>
+          </div>
+        </div>
+
+        <!-- Manuel Rapor Ekleme Bölümü -->
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 mb-6 no-print">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Manuel Kayıt Ekle</h2>
+              <p class="text-xs text-stone-500">Eşleşen öğretmen ders bilgilerine tablo satırını elle ekleyebilir veya mevcut satırları silebilirsiniz.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Öğretmen</label>
+              <input type="text" id="report-manual-teacher" list="report-manual-teacher-list" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Ad Soyad seçin/yazın" oninput="onReportManualTeacherInput()" />
+              <datalist id="report-manual-teacher-list"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Branşı</label>
+              <input type="text" id="report-manual-branch" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" placeholder="Örn. Matematik" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Tarih</label>
+              <input type="date" id="report-manual-date" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-500">Eklenen Ekders Saati</label>
+              <input type="number" id="report-manual-hours" min="1" step="1" value="1" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <button type="button" onclick="addManualReportEntry()" class="w-full px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+                Tabloya Ekle
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden table-wrap">
+          <table class="w-full text-sm min-w-[560px]">
+            <thead class="bg-stone-50 text-left text-stone-500">
+              <tr id="report-thead-row">
+                <th class="px-5 py-3 font-medium w-20">Sıra No</th>
+                <th class="px-5 py-3 font-medium">Öğretmenin Adı Soyadı</th>
+                <th class="px-5 py-3 font-medium">Branşı</th>
+                <th class="px-5 py-3 font-medium">Tarih</th>
+                <th class="px-5 py-3 font-medium">Eklenen Ekders Saati</th>
+              </tr>
+            </thead>
+            <tbody id="report-tbody"></tbody>
+          </table>
+          <div id="report-empty" class="p-10 text-center text-stone-400 hidden">Seçilen tarih aralığında kendi branşında görevlendirme bulunamadı.</div>
+        </div>
+      </section>
+
+      <!-- Sync & Backup -->
+      <section id="page-sync" class="page hidden">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-semibold mb-1">Senkronizasyon &amp; JSON Yedek</h1>
+            <p class="text-stone-500">Telefon ve bilgisayarda aynı geçmiş ve verilerle çalışın</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs px-3 py-2 rounded-xl bg-white border border-stone-200">
+            <span id="page-sync-dot" class="sync-dot"></span>
+            <span id="page-sync-status" class="font-medium">Yerel Mod</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-6 mb-6">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Otomatik Bulut Senkronizasyonu</h2>
+              <p class="text-xs text-stone-500 mt-0.5">Aynı sağlayıcı ve senkronizasyon kodunu telefon ve bilgisayarda kullanın; her değişiklik otomatik eşitlenir.</p>
+            </div>
+            <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input type="checkbox" id="sync-enabled" class="rounded border-stone-300 text-brand" onchange="onSyncEnabledToggle()" />
+              Otomatik Eşitlemeyi Aktif Et
+            </label>
+          </div>
+
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4 text-xs text-blue-900 space-y-1.5">
+            <div><strong>Firebase Realtime Database kurulumu (ücretsiz):</strong></div>
+            <div>1. <a href="https://console.firebase.google.com" target="_blank" rel="noopener" class="underline">Firebase Console</a> → proje oluşturun → <strong>Build → Realtime Database</strong> → Create Database (tercihen Europe).</div>
+            <div>2. Kurallar (geçici test için): <code class="bg-white px-1 rounded">{ "rules": { ".read": true, ".write": true } }</code> — üretimde senkron koduna göre kısıtlayın.</div>
+            <div>3. Veritabanı kök URL’sini kopyalayın (<code class="bg-white px-1 rounded">https://PROJE-default-rtdb.REGION.firebasedatabase.app</code>) ve aşağıdaki alana yapıştırın.</div>
+            <div>4. Ortak bir <strong>senkronizasyon kodu</strong> seçin (telefon + bilgisayar aynı kod). Kaydet ve Eşitle’ye basın.</div>
+            <div class="mt-1 opacity-80">İsteğe bağlı: Sağlayıcı olarak Supabase de seçilebilir (ayrı tablo kurulumu gerekir).</div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-600">Bulut Sağlayıcı</label>
+              <select id="sync-provider" onchange="onSyncProviderChange(); onSyncEnabledToggle()" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm">
+                <option value="firebase">Firebase Realtime Database</option>
+                <option value="supabase">Supabase (Tablo: gorevlendirme_sync)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1 text-stone-600">Ortak Senkronizasyon Kodu (Cihazlarda Aynı Olmalı)</label>
+              <input type="text" id="sync-code" placeholder="Örn: yaylacik-2026-yonetim" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+
+            <div id="sync-supabase-fields" class="contents" style="display:none">
+              <div>
+                <label class="block text-xs font-medium mb-1 text-stone-600">Supabase Project URL</label>
+                <input type="text" id="sync-sb-url" placeholder="https://xyzcompany.supabase.co" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 text-stone-600">Supabase Anon Key</label>
+                <input type="password" id="sync-sb-key" placeholder="eyJ..." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div id="sync-firebase-fields" class="md:col-span-2">
+              <label class="block text-xs font-medium mb-1 text-stone-600">Firebase Database URL</label>
+              <input type="text" id="sync-fb-url" placeholder="https://proje-adi-default-rtdb.europe-west1.firebasedatabase.app" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex gap-2 flex-wrap mt-5">
+            <button type="button" onclick="saveSyncConfigAndConnect()" class="px-4 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-light transition">
+              Kaydet ve Eşitle
+            </button>
+            <button type="button" onclick="pullFromCloud(true)" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Buluttan Şimdi Çek
+            </button>
+            <button type="button" onclick="pushToCloud(true)" class="px-4 py-2.5 border border-stone-300 rounded-xl text-sm font-medium hover:bg-stone-50 transition">
+              Buluta Şimdi Gönder
+            </button>
+          </div>
+          <div id="sync-log" class="text-xs text-stone-500 mt-3"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200 p-6">
+          <h2 class="font-semibold text-base mb-1">Manuel JSON Yedekleme ve Geri Yükleme</h2>
+          <p class="text-xs text-stone-500 mb-4">İnternetsiz ortamlarda veya cihazlar arasında tek dosya üzerinden tam veri aktarımı için JSON yedek alın ya da yükleyin.</p>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button type="button" onclick="exportBackupJson()" class="btn-action btn-secondary-clean">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Yedek Al</span>
+            </button>
+            <label class="btn-action btn-primary-clean cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>Yedeklemeyi yükle</span>
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)" />
+            </label>
+          </div>
+          <div class="text-xs text-stone-400 mt-3">
+            Yedek içeriği: Öğretmenler, Ders Programı, Haftalık Nöbet Listesi, Gelmeyenler, Görevlendirme Geçmişi, Okul Bilgileri.
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Teacher Modal -->
+  <div id="teacher-modal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+      <h3 class="font-semibold text-lg mb-4" id="teacher-modal-title">Öğretmen Ekle</h3>
+      <input type="hidden" id="teacher-id" />
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Ad Soyad</label>
+          <input id="teacher-name" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" placeholder="Örn. Ayşe Yılmaz" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Branş</label>
+          <input id="teacher-branch" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" placeholder="Örn. Matematik" />
+        </div>
+      </div>
+      <div class="flex gap-3 mt-6">
+        <button onclick="saveTeacher()" class="flex-1 py-2.5 bg-brand text-white rounded-xl text-sm font-medium">Kaydet</button>
+        <button onclick="closeTeacherModal()" class="flex-1 py-2.5 border border-stone-200 rounded-xl text-sm font-medium">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lesson Modal -->
+  <div id="lesson-modal" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl">
+      <h3 class="font-semibold text-lg mb-4" id="lesson-modal-title">Ders Ekle</h3>
+      <input type="hidden" id="lesson-id" />
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Gün</label>
+          <select id="lesson-day" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm">
+            <option>Pazartesi</option>
+            <option>Salı</option>
+            <option>Çarşamba</option>
+            <option>Perşembe</option>
+            <option>Cuma</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Ders Saati</label>
+          <select id="lesson-period" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm">
+            <option value="1">1. Ders</option>
+            <option value="2">2. Ders</option>
+            <option value="3">3. Ders</option>
+            <option value="4">4. Ders</option>
+            <option value="5">5. Ders</option>
+            <option value="6">6. Ders</option>
+            <option value="7">7. Ders</option>
+            <option value="8">8. Ders</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Öğretmen</label>
+          <select id="lesson-teacher" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Sınıf</label>
+          <input id="lesson-class" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" placeholder="Örn. 8-A" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Ders</label>
+          <input id="lesson-subject" class="w-full border border-stone-200 rounded-xl px-3 py-2.5 text-sm" placeholder="Örn. Fen Bilimleri" />
+        </div>
+      </div>
+      <div class="flex gap-3 mt-6">
+        <button onclick="saveLesson()" class="flex-1 py-2.5 bg-brand text-white rounded-xl text-sm font-medium">Kaydet</button>
+        <button onclick="closeLessonModal()" class="flex-1 py-2.5 border border-stone-200 rounded-xl text-sm font-medium">İptal</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
